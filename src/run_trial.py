@@ -72,6 +72,9 @@ def run_trial(
     active_outline_ids = [str(value) for value in spec["active_outline_ids"]]
     target_stim_id = str(spec["target_stim_id"])
     response_keys = [str(key).lower() for key in list(getattr(settings, "response_keys", []))]
+    # Some PsychoPy keyboard backends report the punctuation key by name.
+    if ";" in response_keys:
+        response_keys.append("semicolon")
     fixation_duration_s = float(getattr(settings, "fixation_duration_s"))
     response_timeout_s = float(getattr(settings, "response_timeout_s"))
     error_feedback_duration_s = float(getattr(settings, "error_feedback_duration_s"))
@@ -135,16 +138,18 @@ def run_trial(
         duration=response_timeout_s,
         onset_trigger=_trigger(settings, f"target_n{set_size_value}"),
         response_trigger={
-            key: _trigger(settings, "response_semicolon" if key == ";" else f"response_{key}")
+            key: _trigger(settings, "response_semicolon" if key in (";", "semicolon") else f"response_{key}")
             for key in response_keys
         },
         timeout_trigger=_trigger(settings, "response_timeout"),
         terminate_on_response=True,
-        correct_keys=[correct_key],
+        correct_keys=[correct_key, "semicolon"] if correct_key == ";" else [correct_key],
     ).to_dict(trial_data)
 
     response_key = choice.get_state("response", None)
-    response_rt_s = choice.get_state("response_time", None)
+    if response_key == "semicolon":
+        response_key = ";"
+    response_rt_s = choice.get_state("rt", None) if response_key else None
     response_correct = response_key == correct_key
     response_timeout = response_key is None
     phase_sequence = ["fixation", "choice_response"]

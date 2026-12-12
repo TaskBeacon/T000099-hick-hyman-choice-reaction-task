@@ -23,6 +23,7 @@ from psyflow import (
     set_trial_context,
 )
 
+from src.utils import participant_seed
 from src import resolve_block_order, run_trial, summarize_trials
 
 
@@ -66,6 +67,8 @@ def _continue_screen(
 def run(options) -> None:
     task_root = Path(__file__).resolve().parent
     config = load_config(str(options.config_path))
+    if options.mode == "human" and ("qa" in config["raw"] or "sim" in config["raw"]):
+        raise ValueError("Human runs cannot use diagnostic configs")
     context, output_dir, scope = None, None, nullcontext()
     if options.mode in ("qa", "sim"):
         context = context_from_config(task_dir=task_root, config=config, mode=options.mode)
@@ -80,6 +83,7 @@ def run(options) -> None:
             subject = SubInfo(config["subform_config"]).collect()
 
         settings = TaskSettings.from_dict(config["task_config"])
+        settings.set_block_seed(participant_seed(settings.plan_seed, subject["subject_id"]))
         settings.add_subinfo(subject)
         if output_dir is not None:
             settings.save_path = str(output_dir)
@@ -113,6 +117,8 @@ def run(options) -> None:
         for block_idx, set_size in enumerate(block_order):
             set_spec = dict(choice_sets[str(set_size)])
             condition_labels = [str(value) for value in set_spec["condition_ids"]]
+            if len(set(condition_labels)) != set_size or settings.trial_per_block % set_size:
+                raise ValueError("Each block must balance distinct targets exactly")
             _continue_screen(
                 win=win,
                 kb=kb,
@@ -186,6 +192,9 @@ def run(options) -> None:
             terminate=True,
         )
         trigger_runtime.send(settings.triggers.get("experiment_end"))
+        for row in all_rows:
+            row.update(subject_id=subject["subject_id"], run_mode=options.mode,
+                       schedule_seed=settings.block_seed[row["block_idx"]])
         pd.DataFrame(all_rows).to_csv(settings.res_file, index=False)
         if hasattr(trigger_runtime, "close"):
             trigger_runtime.close()

@@ -33,6 +33,7 @@ task:
   key_list: [space, a, s, d, f, j, k, l, ";"]
   seed_mode: same_within_sub
   overall_seed: 99099
+  plan_seed: 99099
   delta: 0.0
   phase_order: [instruction, block_instruction, fixation, choice_response, error_feedback, iti, block_break, good_bye]
   choice_sets:
@@ -191,7 +192,7 @@ sim:
   policy: warn
   default_rt_s: 0.05
   clamp_rt: false
-  enable_scaling: true
+  enable_scaling: false
   timing_scale: 0.10
   min_frames: 1
   responder:

@@ -33,6 +33,7 @@ task:
   key_list: [space, a, s, d, f, j, k, l, ";"]
   seed_mode: same_within_sub
   overall_seed: 99099
+  plan_seed: 99099
   delta: 0.0
   phase_order: [instruction, block_instruction, fixation, choice_response, error_feedback, iti, block_break, good_bye]
   choice_sets:
@@ -185,8 +186,8 @@ triggers:
 qa:
   output_dir: outputs/qa
   enable_scaling: true
-  timing_scale: 0.10
-  min_frames: 1
+  timing_scale: 0.30
+  min_frames: 3
   strict: false
   max_wait_s: 30.0
   acceptance_criteria:

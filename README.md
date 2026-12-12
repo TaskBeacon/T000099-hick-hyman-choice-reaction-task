@@ -31,6 +31,12 @@ Each participant completes one block at each set size. The six possible block or
 
 ### Block-Level Flow
 
+The human session has three blocks of 32 trials. Each diagnostic profile and the paired web demo use three blocks of eight trials. Human mode rejects QA and simulation profiles. Diagnostic timing is separate from the human timing.
+
+Both ports derive the participant seed by applying 32-bit FNV-1a to the UTF-8 string `99099|<subject_id>|hick`. TaskSettings draws the three block seeds and BlockUnit shuffles equal repetitions. Earlier versions used different participant hashes. Exports include `subject_id`, `run_mode`, `schedule_seed`, and a within-block repetition flag. All eight keys are monitored, including inactive choices. The native keyboard alias `semicolon` is stored as `;`.
+
+Only correct responses with finite, nonnegative RTs contribute to latency means. The slope requires all three means, and R² is undefined when they are constant. A NaN summary field indicates an unavailable statistic. Accuracy includes omissions as errors.
+
 `Instructions → N=2/4/8 block reminder → 32 balanced trials → block summary/break → next set size → final Hick-law summary`
 
 ### Trial-Level Flow

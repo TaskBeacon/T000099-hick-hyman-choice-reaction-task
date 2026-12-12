@@ -5,6 +5,14 @@ import re
 from typing import Any, Iterable
 
 
+def participant_seed(base: int, subject_id: Any) -> int:
+    """Match the browser port before asking TaskSettings to draw block seeds."""
+    value = 2166136261
+    for byte in f"{base}|{subject_id}|hick".encode():
+        value = ((value ^ byte) * 16777619) & 0xFFFFFFFF
+    return value
+
+
 def resolve_block_order(subject_id: Any, block_orders: Iterable[Iterable[int]]) -> list[int]:
     """Assign one of the six 2/4/8 orders from stable subject digits."""
 
@@ -24,10 +32,10 @@ def _finite_correct_rts(rows: Iterable[dict[str, Any]], set_size: int | None = N
         if not bool(row.get("response_correct", False)):
             continue
         value = row.get("response_rt_s")
-        if value is None:
+        if value in (None, "") or row.get("response_timeout"):
             continue
         rt_s = float(value)
-        if math.isfinite(rt_s):
+        if math.isfinite(rt_s) and rt_s >= 0:
             values.append(rt_s)
     return values
 
@@ -54,7 +62,7 @@ def summarize_trials(rows: Iterable[dict[str, Any]]) -> dict[str, float | int]:
             ys.append(mean_ms)
 
     intercept_ms = slope_ms_per_bit = r_squared = float("nan")
-    if len(xs) >= 2:
+    if len(xs) == 3:
         x_bar = sum(xs) / len(xs)
         y_bar = sum(ys) / len(ys)
         denominator = sum((x - x_bar) ** 2 for x in xs)
@@ -64,7 +72,7 @@ def summarize_trials(rows: Iterable[dict[str, Any]]) -> dict[str, float | int]:
             fitted = [intercept_ms + slope_ms_per_bit * x for x in xs]
             ss_total = sum((y - y_bar) ** 2 for y in ys)
             ss_residual = sum((y - y_hat) ** 2 for y, y_hat in zip(ys, fitted))
-            r_squared = 1.0 - ss_residual / ss_total if ss_total > 0 else 1.0
+            r_squared = 1.0 - ss_residual / ss_total if ss_total > 0 else float("nan")
 
     all_correct_rts = _finite_correct_rts(data)
     mean_correct_rt_ms = (
